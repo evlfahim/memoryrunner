@@ -37,5 +37,5 @@ Core logic (runner engine, memory graph, level generator, scoring) lives in a fr
 - [x] 8. Wire game loop: requestAnimationFrame, pause/restart, difficulty ramp, game-over and restart flow
 - [x] 9. Add level select / endless mode and local high-score table
 - [x] 10. Add seeded shareable runs: URL hash encodes seed, load from hash on start
-- [ ] 11. Add accessibility pass: focus states, reduced-motion, high-contrast mode
+- [x] 11. Add accessibility pass: focus states, reduced-motion, high-contrast mode
 - [ ] 12. Write README with how to run (npm run dev), how to test (npm test), and how to turn the core into a plugin (import src/core, provide adapters)

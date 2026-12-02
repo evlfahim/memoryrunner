@@ -24,22 +24,27 @@ export interface RenderInfo {
   finished: boolean;
   dead: boolean;
   time: number;
+  reducedMotion?: boolean;
+  highContrast?: boolean;
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, info: RenderInfo, canvasW: number, canvasH: number): void {
   const { level, state } = info;
+  const hc = !!info.highContrast;
+  const bg = hc ? '#000' : '#0d0f1a';
+  const pathFill = hc ? '#333' : '#1d2140';
   const camX = Math.max(0, Math.min(level.width * CELL - canvasW, state.pos.x * CELL - canvasW * 0.35));
   const camY = Math.max(0, Math.min(level.height * CELL - canvasH, state.pos.y * CELL - canvasH * 0.5));
 
   // background
-  ctx.fillStyle = '#0d0f1a';
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvasW, canvasH);
 
   // path cells
   for (const cell of level.path) {
     const sx = cell.x * CELL - camX, sy = cell.y * CELL - camY;
     if (sx < -CELL || sx > canvasW || sy < -CELL || sy > canvasH) continue;
-    ctx.fillStyle = '#1d2140';
+    ctx.fillStyle = pathFill;
     ctx.fillRect(sx + 1, sy + 1, CELL - 2, CELL - 2);
   }
 
@@ -84,7 +89,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, info: RenderInfo, canva
     if (cue.collected) continue;
     const sx = cue.pos.x * CELL - camX, sy = cue.pos.y * CELL - camY;
     if (sx < -CELL || sx > canvasW || sy < -CELL || sy > canvasH) continue;
-    const pulse = 1 + 0.15 * Math.sin(info.time * 5 + cue.pos.x);
+    const pulse = info.reducedMotion ? 1 : 1 + 0.15 * Math.sin(info.time * 5 + cue.pos.x);
     ctx.fillStyle = CUE_COLORS[cue.kind] ?? '#fff';
     ctx.beginPath();
     ctx.arc(sx + CELL / 2, sy + CELL / 2, (CELL / 4) * pulse, 0, Math.PI * 2);
@@ -112,16 +117,20 @@ export function drawScene(ctx: CanvasRenderingContext2D, info: RenderInfo, canva
 
   drawHud(ctx, info, canvasW);
 
-  if (info.paused) overlay(ctx, canvasW, canvasH, 'PAUSED', 'Press P or tap to resume');
-  else if (info.finished) overlay(ctx, canvasW, canvasH, 'FINISHED', 'Press R to restart');
-  else if (info.dead) overlay(ctx, canvasW, canvasH, 'GAME OVER', 'Press R to restart');
+  if (info.paused) overlay(ctx, canvasW, canvasH, 'PAUSED', 'Press P or tap to resume', hc);
+  else if (info.finished) overlay(ctx, canvasW, canvasH, 'FINISHED', 'Press R to restart', hc);
+  else if (info.dead) overlay(ctx, canvasW, canvasH, 'GAME OVER', 'Press R to restart', hc);
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, info: RenderInfo, canvasW: number): void {
   const { score } = info;
-  ctx.fillStyle = 'rgba(13,15,26,0.75)';
+  const hc = !!info.highContrast;
+  const hudBg = hc ? '#000' : 'rgba(13,15,26,0.75)';
+  const hudText = hc ? '#fff' : '#e8e6f0';
+  const hudAccent = '#ffd166';
+  ctx.fillStyle = hudBg;
   ctx.fillRect(0, 0, canvasW, 44);
-  ctx.fillStyle = '#e8e6f0';
+  ctx.fillStyle = hudText;
   ctx.font = 'bold 16px system-ui';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -129,19 +138,19 @@ function drawHud(ctx: CanvasRenderingContext2D, info: RenderInfo, canvasW: numbe
   ctx.fillText(`DIST ${score.distance}`, 150, 22);
   ctx.fillText(`CUES ${score.cuesCollected}`, 280, 22);
   ctx.fillText(`DOORS ${score.doorsOpened}`, 410, 22);
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = hudAccent;
   ctx.fillText(`COMBO x${score.multiplier} (${score.combo})`, 560, 22);
 }
 
-function overlay(ctx: CanvasRenderingContext2D, w: number, h: number, title: string, sub: string): void {
-  ctx.fillStyle = 'rgba(13,15,26,0.72)';
+function overlay(ctx: CanvasRenderingContext2D, w: number, h: number, title: string, sub: string, hc = false): void {
+  ctx.fillStyle = hc ? 'rgba(0,0,0,0.85)' : 'rgba(13,15,26,0.72)';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#e8e6f0';
+  ctx.fillStyle = hc ? '#fff' : '#e8e6f0';
   ctx.font = 'bold 42px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(title, w / 2, h / 2 - 16);
   ctx.font = '18px system-ui';
-  ctx.fillStyle = '#a9a6c0';
+  ctx.fillStyle = hc ? '#fff' : '#a9a6c0';
   ctx.fillText(sub, w / 2, h / 2 + 26);
 }

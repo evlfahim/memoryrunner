@@ -35,3 +35,27 @@ body { margin: 0; background: #0d0f1a; color: #e8e6f0; font-family: system-ui, s
 
 .share-btn { margin-top: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid #4a6fa5; background: #1a2332; color: #cfe0ff; cursor: pointer; font-size: 0.85rem; }
 .share-btn:hover { background: #24344d; }
+
+/* Accessibility */
+.skip-link { position: absolute; left: -9999px; top: 0; background: #ffd166; color: #0d0f1a; padding: 0.5rem 1rem; z-index: 100; border-radius: 0 0 8px 0; font-weight: 700; }
+.skip-link:focus { left: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#game:focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+button:focus-visible, .mode-btn:focus-visible, .seed-btn:focus-visible, .share-btn:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+.panel-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  #game { cursor: default; }
+}
+
+/* High contrast mode */
+html.high-contrast { color-scheme: dark; }
+html.high-contrast body { background: #000; color: #fff; }
+html.high-contrast #game, html.high-contrast #memory-log, html.high-contrast #level-select, html.high-contrast #high-scores { background: #000; border: 2px solid #fff; }
+html.high-contrast #memory-log h3, html.high-contrast #level-select h3, html.high-contrast #high-scores h3 { color: #fff; }
+html.high-contrast .mode-btn, html.high-contrast .seed-btn, html.high-contrast .share-btn { background: #000; color: #fff; border: 2px solid #fff; }
+html.high-contrast .mode-btn.active, html.high-contrast .seed-btn.active { background: #ffd166; color: #000; border-color: #ffd166; }
+html.high-contrast .mode-btn:focus-visible, html.high-contrast .seed-btn:focus-visible, html.high-contrast .share-btn:focus-visible, html.high-contrast #game:focus-visible { outline: 3px solid #ffd166; }
+html.high-contrast #memory-log .stat, html.high-contrast .highscore-list li { border-color: #fff; }
+html.high-contrast .empty { color: #ddd; }

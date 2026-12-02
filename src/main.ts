@@ -15,6 +15,21 @@ const logEl = document.getElementById('memory-log') as HTMLElement;
 const selectEl = document.getElementById('level-select') as HTMLElement;
 const scoresEl = document.getElementById('high-scores') as HTMLElement;
 const shareBtn = document.getElementById('share-btn') as HTMLButtonElement;
+const contrastBtn = document.getElementById('contrast-btn') as HTMLButtonElement;
+const statusEl = document.getElementById('status') as HTMLElement;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let highContrast = localStorage.getItem('mr-high-contrast') === '1';
+
+function applyHighContrast(): void {
+  document.documentElement.classList.toggle('high-contrast', highContrast);
+  contrastBtn.setAttribute('aria-pressed', String(highContrast));
+  contrastBtn.textContent = highContrast ? 'Normal contrast' : 'High contrast';
+}
+
+function announce(msg: string): void {
+  statusEl.textContent = '';
+  setTimeout(() => { statusEl.textContent = msg; }, 30);
+}
 const ctx = canvas.getContext('2d')!;
 
 const DEFAULT_SEEDS = [1, 7, 42, 1337];
@@ -126,16 +141,25 @@ function loop(now: number): void {
     finished: engine.finished,
     dead: engine.dead,
     time,
+    reducedMotion: reduceMotion.matches,
+    highContrast,
   }, canvas.width, canvas.height);
   renderMemoryLog(logEl, engine.memory, engine.score, seed);
+  for (const ev of engine.events) {
+    if (ev.type === 'cue') announce(`Cue collected: ${ev.kind}`);
+    else if (ev.type === 'door') announce('Door opened');
+    else if (ev.type === 'obstacle') announce('Game over');
+    else if (ev.type === 'finish') announce('Level finished');
+  }
   engine.events = [];
   requestAnimationFrame(loop);
 }
 
 function onKey(e: KeyboardEvent): void {
   if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); engine.jump(); }
-  else if (e.code === 'KeyP') { engine.paused ? engine.resume() : engine.pause(); }
-  else if (e.code === 'KeyR') { restart(); }
+  else if (e.code === 'KeyP') { engine.paused ? engine.resume() : engine.pause(); announce(engine.paused ? 'Paused' : 'Resumed'); }
+  else if (e.code === 'KeyR') { restart(); announce('Run restarted'); }
+  else if (e.code === 'KeyC') { toggleContrast(); }
 }
 
 function onPointer(): void {
@@ -143,6 +167,15 @@ function onPointer(): void {
   if (!engine.state.alive) { restart(); return; }
   engine.jump();
 }
+
+function toggleContrast(): void {
+  highContrast = !highContrast;
+  localStorage.setItem('mr-high-contrast', highContrast ? '1' : '0');
+  applyHighContrast();
+  announce(highContrast ? 'High contrast on' : 'High contrast off');
+}
+
+contrastBtn.addEventListener('click', toggleContrast);
 
 shareBtn.addEventListener('click', async () => {
   const url = shareUrl(location.href, seed);
@@ -163,5 +196,6 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('keydown', onKey);
 canvas.addEventListener('pointerdown', onPointer);
 
+applyHighContrast();
 void refreshScores();
 requestAnimationFrame(loop);
