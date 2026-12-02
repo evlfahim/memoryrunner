@@ -8,11 +8,13 @@ import { renderLevelSelect } from './ui/levelSelect';
 import { renderHighScores } from './ui/highScores';
 import { IndexedDBPersistence, MemoryPersistence } from './core/persistence';
 import type { HighScoreEntry } from './core/persistence';
+import { decodeSeed, shareUrl } from './core/share';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const logEl = document.getElementById('memory-log') as HTMLElement;
 const selectEl = document.getElementById('level-select') as HTMLElement;
 const scoresEl = document.getElementById('high-scores') as HTMLElement;
+const shareBtn = document.getElementById('share-btn') as HTMLButtonElement;
 const ctx = canvas.getContext('2d')!;
 
 const DEFAULT_SEEDS = [1, 7, 42, 1337];
@@ -20,8 +22,8 @@ const DEFAULT_SEEDS = [1, 7, 42, 1337];
 type Mode = 'level' | 'endless';
 
 function initialSeed(): number {
-  const m = /[?&#]seed=(\d+)/.exec(location.search + location.hash);
-  return m ? parseInt(m[1], 10) : Math.floor(Math.random() * 1e9);
+  const fromUrl = decodeSeed(location.href);
+  return fromUrl ?? Math.floor(Math.random() * 1e9);
 }
 
 let mode: Mode = 'level';
@@ -84,7 +86,8 @@ function startRun(newSeed: number): void {
   engine = new RunnerEngine(level);
   persisted = false;
   const url = new URL(location.href);
-  url.searchParams.set('seed', String(seed));
+  url.searchParams.delete('seed');
+  url.hash = `seed=${seed}`;
   history.replaceState(null, '', url);
   renderLevelSelect(selectEl, {
     seeds: Array.from(new Set([...DEFAULT_SEEDS, ...visitedSeeds])).slice(0, 8),
@@ -140,6 +143,22 @@ function onPointer(): void {
   if (!engine.state.alive) { restart(); return; }
   engine.jump();
 }
+
+shareBtn.addEventListener('click', async () => {
+  const url = shareUrl(location.href, seed);
+  try {
+    await navigator.clipboard.writeText(url);
+    shareBtn.textContent = 'Link copied!';
+  } catch {
+    shareBtn.textContent = url;
+  }
+  setTimeout(() => { shareBtn.textContent = 'Copy share link'; }, 1500);
+});
+
+window.addEventListener('hashchange', () => {
+  const s = decodeSeed(location.href);
+  if (s !== null && s !== seed) startRun(s);
+});
 
 window.addEventListener('keydown', onKey);
 canvas.addEventListener('pointerdown', onPointer);
