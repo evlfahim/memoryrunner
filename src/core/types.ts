@@ -51,8 +51,3 @@ export interface ScoreState {
   total: number;
 }
 
-export interface MemoryGraph {
-  cues: MemoryCue[];
-  doors: HiddenDoor[];
-  visitedSeeds: number[];
-}

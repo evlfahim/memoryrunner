@@ -34,7 +34,7 @@ const DEFAULTS: Required<EngineOptions> = {
 
 export class RunnerEngine {
   readonly level: Level;
-  readonly memory: MemoryGraph;
+  memory: MemoryGraph;
   private pathCells: Vec2[];
   readonly opts: Required<EngineOptions>;
 
@@ -43,7 +43,7 @@ export class RunnerEngine {
   events: EngineEvent[] = [];
 
   private moveAcc = 0;
-  private jumpTimer = 0;
+  jumpTimer = 0;
   private elapsed = 0;
   private lastCueTime = -Infinity;
   private cueScore = 0;

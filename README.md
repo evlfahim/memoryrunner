@@ -8,7 +8,8 @@ A browser-based runner where every memory cue you collect reveals a hidden door 
 npm install
 npm run dev      # start the dev server (Vite)
 npm test         # run the unit test suite (Vitest)
-npm run build    # production build into dist/
+npm run build    # type-check (tsc) + production build into dist/
+npm run typecheck # type-check src/, examples/ and tests/
 npm run preview  # preview the production build
 ```
 
@@ -76,4 +77,4 @@ Memory graph (visited seeds, totals) and high scores are stored in IndexedDB (`m
 
 ## Testing
 
-`npm test` runs Vitest over `tests/`. Core logic is tested without a DOM; persistence is tested with `fake-indexeddb`.
+`npm test` runs Vitest over `tests/`. Core logic is tested without a DOM; persistence is tested with `fake-indexeddb`; UI smoke tests (canvas render, input, persistence) run under jsdom. `npm run build` type-checks `src/`, `examples/` and `tests/` with `tsc --noEmit` before building, so the plugin example can't silently go stale.

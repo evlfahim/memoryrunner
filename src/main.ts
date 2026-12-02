@@ -92,6 +92,7 @@ async function persistRun(): Promise<void> {
   if (persisted) return;
   persisted = true;
   try {
+    const p = getPersistence();
     await persistMemory(engine);
     await p.saveHighScore({
       seed,

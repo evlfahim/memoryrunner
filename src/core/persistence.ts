@@ -35,9 +35,9 @@ type IDBFactoryLike = {
   open(name: string, version?: number): IDBOpenDBRequestLike;
 };
 type IDBOpenDBRequestLike = {
-  onupgradeneeded: ((event: unknown) => void) | null;
-  onsuccess: ((event: unknown) => void) | null;
-  onerror: ((event: unknown) => void) | null;
+  onupgradeneeded: ((event: any) => void) | null;
+  onsuccess: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
   result: IDBDatabaseLike;
 };
 type IDBDatabaseLike = {
@@ -47,8 +47,8 @@ type IDBDatabaseLike = {
 };
 type IDBTransactionLike = {
   objectStore(name: string): IDBObjectStoreLike;
-  oncomplete: ((event: unknown) => void) | null;
-  onerror: ((event: unknown) => void) | null;
+  oncomplete: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
 };
 type IDBObjectStoreLike = {
   put(value: unknown, key?: unknown): IDBRequestLike;
@@ -56,8 +56,8 @@ type IDBObjectStoreLike = {
   getAll(): IDBRequestLike;
 };
 type IDBRequestLike = {
-  onsuccess: ((event: unknown) => void) | null;
-  onerror: ((event: unknown) => void) | null;
+  onsuccess: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
   result: unknown;
 };
 
