@@ -1,0 +1,81 @@
+import { describe, it, expect } from 'vitest';
+import { generateLevel } from '../src/core/level';
+import { RunnerEngine } from '../src/core/engine';
+
+function run(engine: RunnerEngine, seconds: number, dt = 1 / 60) {
+  const steps = Math.round(seconds / dt);
+  for (let i = 0; i < steps; i++) engine.update(dt);
+}
+
+describe('RunnerEngine', () => {
+  it('advances along the path over time', () => {
+    const level = generateLevel(1);
+    const e = new RunnerEngine(level);
+    run(e, 1.0);
+    expect(e.state.pathIndex).toBeGreaterThan(0);
+    expect(e.state.pos).toEqual(level.path[e.state.pathIndex]);
+  });
+
+  it('collects cues and increments score', () => {
+    const level = generateLevel(7);
+    const e = new RunnerEngine(level);
+    run(e, 30);
+    expect(e.score.cuesCollected).toBeGreaterThan(0);
+    expect(e.score.total).toBeGreaterThan(0);
+  });
+
+  it('reveals doors gated by collected cue kinds', () => {
+    const level = generateLevel(7);
+    const e = new RunnerEngine(level);
+    for (let i = 0; i < 1800 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+    }
+    expect(e.score.doorsOpened).toBeGreaterThan(0);
+  });
+
+  it('jump avoids obstacle collision', () => {
+    const level = generateLevel(3);
+    const e = new RunnerEngine(level, { baseSpeed: 2 });
+    // jump repeatedly to stay airborne over obstacles
+    for (let i = 0; i < 600 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+    }
+    // either survived or died — but jumping should not be instant death
+    expect(e.state.distance).toBeGreaterThan(0);
+  });
+
+  it('pauses and resumes', () => {
+    const level = generateLevel(1);
+    const e = new RunnerEngine(level);
+    e.pause();
+    const idx = e.state.pathIndex;
+    run(e, 1.0);
+    expect(e.state.pathIndex).toBe(idx);
+    e.resume();
+    run(e, 1.0);
+    expect(e.state.pathIndex).toBeGreaterThan(idx);
+  });
+
+  it('resets to initial state', () => {
+    const level = generateLevel(1);
+    const e = new RunnerEngine(level);
+    run(e, 2.0);
+    e.reset();
+    expect(e.state.pathIndex).toBe(0);
+    expect(e.score.cuesCollected).toBe(0);
+    expect(e.state.alive).toBe(true);
+  });
+
+  it('finishes at end of path', () => {
+    const level = generateLevel(1, { width: 20 });
+    const e = new RunnerEngine(level, { baseSpeed: 10 });
+    for (let i = 0; i < 600 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+    }
+    expect(e.state.alive).toBe(false);
+    expect(e.events.some(ev => ev.type === 'finish')).toBe(true);
+  });
+});

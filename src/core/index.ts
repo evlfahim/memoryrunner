@@ -3,3 +3,4 @@ export * from './rng';
 export * from './types';
 export * from './level';
 export * from './memory';
+export * from './engine';
