@@ -128,3 +128,26 @@ describe('reroute actually changes the path', () => {
     throw new Error('no reroute happened');
   });
 });
+
+describe('cross-run memory preservation', () => {
+  it('reset carries visitedSeeds and totals into the fresh graph', () => {
+    const level = generateLevel(1);
+    const e = new RunnerEngine(level);
+    run(e, 2.0);
+    const before = e.memory.totalCuesCollected;
+    const seedsBefore = [...e.memory.visitedSeeds];
+    e.reset();
+    expect(e.memory.visitedSeeds).toEqual(expect.arrayContaining(seedsBefore));
+    expect(e.memory.totalCuesCollected).toBe(before);
+    expect(e.memory.totalDoorsOpened).toBeGreaterThanOrEqual(0);
+    expect(e.state.pathIndex).toBe(0);
+  });
+
+  it('constructor carry option seeds the graph', () => {
+    const level = generateLevel(1);
+    const e = new RunnerEngine(level, {}, { visitedSeeds: [42], totalCuesCollected: 5, totalDoorsOpened: 2 });
+    expect(e.memory.visitedSeeds).toContain(42);
+    expect(e.memory.totalCuesCollected).toBe(5);
+    expect(e.memory.totalDoorsOpened).toBe(2);
+  });
+});

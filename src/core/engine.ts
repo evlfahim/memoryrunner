@@ -11,6 +11,12 @@ export interface EngineOptions {
   maxMultiplier?: number;
 }
 
+export interface EngineCarry {
+  visitedSeeds?: number[];
+  totalCuesCollected?: number;
+  totalDoorsOpened?: number;
+}
+
 export type EngineEvent =
   | { type: 'cue'; cueId: string; kind: string }
   | { type: 'door'; doorId: string }
@@ -45,14 +51,19 @@ export class RunnerEngine {
   private finishedFlag = false;
   paused = false;
 
-  constructor(level: Level, opts: EngineOptions = {}) {
+  constructor(level: Level, opts: EngineOptions = {}, carry?: EngineCarry) {
     this.level = level;
     this.opts = { ...DEFAULTS, ...opts };
     this.memory = new MemoryGraph(level);
     this.pathCells = level.path.map(p => ({ ...p }));
     this.state = { pos: { ...level.path[0] }, pathIndex: 0, alive: true, distance: 0 };
     this.score = { distance: 0, cuesCollected: 0, doorsOpened: 0, combo: 0, multiplier: 1, total: 0 };
+    if (carry?.visitedSeeds) {
+      for (const s of carry.visitedSeeds) this.memory.addVisitedSeed(s);
+    }
     this.memory.addVisitedSeed(level.seed);
+    this.memory.totalCuesCollected = carry?.totalCuesCollected ?? 0;
+    this.memory.totalDoorsOpened = carry?.totalDoorsOpened ?? 0;
   }
 
   get speed(): number {
@@ -82,12 +93,16 @@ export class RunnerEngine {
   resume(): void { this.paused = false; }
 
   reset(): void {
-    const seed = this.level.seed;
-    const fresh = new RunnerEngine(this.level, this.opts);
-    fresh.memory.visitedSeeds = [seed];
+    const old = this.memory;
+    const fresh = new RunnerEngine(this.level, this.opts, {
+      visitedSeeds: old.visitedSeeds,
+      totalCuesCollected: old.totalCuesCollected,
+      totalDoorsOpened: old.totalDoorsOpened,
+    });
     this.state = fresh.state;
     this.score = fresh.score;
     this.memory = fresh.memory;
+    this.pathCells = fresh.pathCells;
     this.events = [];
     this.moveAcc = 0;
     this.jumpTimer = 0;

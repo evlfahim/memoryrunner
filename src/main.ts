@@ -77,18 +77,22 @@ async function refreshScores(): Promise<void> {
   });
 }
 
+async function persistMemory(eng: RunnerEngine): Promise<void> {
+  const p = getPersistence();
+  const graph = await p.loadMemoryGraph();
+  const visited = Array.from(new Set([...(graph?.visitedSeeds ?? []), ...eng.memory.visitedSeeds]));
+  await p.saveMemoryGraph({
+    visitedSeeds: visited,
+    totalCuesCollected: Math.max(graph?.totalCuesCollected ?? 0, eng.memory.totalCuesCollected),
+    totalDoorsOpened: Math.max(graph?.totalDoorsOpened ?? 0, eng.memory.totalDoorsOpened),
+  });
+}
+
 async function persistRun(): Promise<void> {
   if (persisted) return;
   persisted = true;
   try {
-    const p = getPersistence();
-    const graph = await p.loadMemoryGraph();
-    const visited = Array.from(new Set([...(graph?.visitedSeeds ?? []), ...engine.memory.visitedSeeds]));
-    await p.saveMemoryGraph({
-      visitedSeeds: visited,
-      totalCuesCollected: (graph?.totalCuesCollected ?? 0) + engine.score.cuesCollected,
-      totalDoorsOpened: (graph?.totalDoorsOpened ?? 0) + engine.score.doorsOpened,
-    });
+    await persistMemory(engine);
     await p.saveHighScore({
       seed,
       score: engine.score.total,
@@ -104,10 +108,16 @@ async function persistRun(): Promise<void> {
 function startRun(newSeed: number): void {
   endlessToken++;
   cancelEndlessTimer();
+  const oldEngine = engine;
   seed = newSeed;
   level = generateLevel(seed);
-  engine = new RunnerEngine(level);
+  engine = new RunnerEngine(level, {}, {
+    visitedSeeds: oldEngine ? oldEngine.memory.visitedSeeds : undefined,
+    totalCuesCollected: oldEngine ? oldEngine.memory.totalCuesCollected : undefined,
+    totalDoorsOpened: oldEngine ? oldEngine.memory.totalDoorsOpened : undefined,
+  });
   persisted = false;
+  if (oldEngine) void persistMemory(oldEngine).catch(() => {});
   const url = new URL(location.href);
   url.searchParams.delete('seed');
   url.hash = `seed=${seed}`;

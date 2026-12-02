@@ -11,6 +11,8 @@ export class MemoryGraph {
   cues: MemoryCue[];
   doors: HiddenDoor[];
   visitedSeeds: number[];
+  totalCuesCollected = 0;
+  totalDoorsOpened = 0;
 
   constructor(level: Level) {
     this.cues = level.cues.map(c => ({ ...c, pos: { ...c.pos } }));
@@ -23,6 +25,7 @@ export class MemoryGraph {
     const cue = this.cues.find(c => c.id === id);
     if (!cue || cue.collected) return null;
     cue.collected = true;
+    this.totalCuesCollected++;
     return cue;
   }
 
@@ -31,6 +34,7 @@ export class MemoryGraph {
     const cue = this.cues.find(c => !c.collected && c.pos.x === pos.x && c.pos.y === pos.y);
     if (!cue) return null;
     cue.collected = true;
+    this.totalCuesCollected++;
     return cue;
   }
 
@@ -41,6 +45,7 @@ export class MemoryGraph {
     for (const door of this.doors) {
       if (!door.revealed && collectedKinds.has(door.requiresCue)) {
         door.revealed = true;
+        this.totalDoorsOpened++;
         newly.push(door);
       }
     }
@@ -67,7 +72,7 @@ export class MemoryGraph {
     if (!this.visitedSeeds.includes(seed)) this.visitedSeeds.push(seed);
   }
 
-  /** Reset all cues/doors to uncollected/unrevealed (keeps visited seeds). */
+  /** Reset all cues/doors to uncollected/unrevealed (keeps visited seeds and totals). */
   reset(): void {
     for (const c of this.cues) c.collected = false;
     for (const d of this.doors) d.revealed = false;
