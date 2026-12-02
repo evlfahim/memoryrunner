@@ -1,0 +1,79 @@
+# MemoryRunner
+
+A browser-based runner where every memory cue you collect reveals a hidden door and reroutes the path — memory is the core mechanic, not a cosmetic layer.
+
+## Quick start
+
+```bash
+npm install
+npm run dev      # start the dev server (Vite)
+npm test         # run the unit test suite (Vitest)
+npm run build    # production build into dist/
+npm run preview  # preview the production build
+```
+
+Open the printed URL (default `http://localhost:5173`).
+
+## How to play
+
+- The runner auto-runs to the right. Press **Space** / **ArrowUp** / **tap** to jump.
+- Collect **memory cues** (sight / sound / touch / smell / taste). Each cue reveals every hidden door that requires that sense, and revealed doors with a reroute target reroute the path.
+- Avoid obstacles. Score = distance + cues + doors, with a combo multiplier for consecutive cues.
+- **P** pause/resume · **R** restart · **C** high-contrast mode · **Space** jump.
+- Level select / endless mode, local high-score table, and shareable seeded runs (`#seed=42` in the URL).
+
+## Architecture
+
+```
+src/core/    Framework-free engine (no DOM imports)
+  rng.ts        mulberry32 seeded RNG + helpers
+  types.ts      domain types (Level, MemoryCue, HiddenDoor, ...)
+  level.ts      procedural level generator (deterministic by seed)
+  memory.ts     memory graph: cue collection, door reveal, reroute
+  engine.ts     runner engine: auto-run, collision, score/combo, difficulty ramp
+  persistence.ts  PersistenceAdapter interface + IndexedDB + in-memory impls
+  highscores.ts  high-score sorting/formatting helpers
+  share.ts       seed <-> URL hash encode/decode
+src/ui/       Thin browser shell (canvas renderer, memory log, level select, high scores)
+src/main.ts   wires core + UI + input + persistence
+tests/        Vitest unit tests (core logic, no DOM)
+examples/     minimal plugin wrapper example
+```
+
+## Turning the core into a plugin
+
+The core is framework-free: it imports nothing from the DOM. A host app provides three adapters — canvas/rendering, input, and persistence — and drives the engine.
+
+```ts
+import { generateLevel, RunnerEngine, IndexedDBPersistence } from './src/core';
+
+const level = generateLevel(42);
+const engine = new RunnerEngine(level);
+const persistence = new IndexedDBPersistence(); // or any PersistenceAdapter
+
+// per frame:
+engine.update(dt);
+for (const ev of engine.events.splice(0)) { /* cue / door / reroute / obstacle / finish */ }
+
+// on game over:
+await persistence.saveMemoryGraph({
+  visitedSeeds: [...engine.memory.visitedSeeds],
+  totalCuesCollected: engine.score.cuesCollected,
+  totalDoorsOpened: engine.score.doorsOpened,
+});
+await persistence.saveHighScore({
+  seed: 42, score: engine.score.total, distance: engine.score.distance,
+  cuesCollected: engine.score.cuesCollected, doorsOpened: engine.score.doorsOpened,
+  date: new Date().toISOString(),
+});
+```
+
+See `examples/plugin.ts` for a complete minimal wrapper. To ship as a package, export `src/core/index.ts` as an ES module and let the host provide the canvas/input/persistence adapters.
+
+## Persistence
+
+Memory graph (visited seeds, totals) and high scores are stored in IndexedDB (`memoryrunner` database). `MemoryPersistence` is the in-memory fallback for tests/SSR.
+
+## Testing
+
+`npm test` runs Vitest over `tests/`. Core logic is tested without a DOM; persistence is tested with `fake-indexeddb`.
