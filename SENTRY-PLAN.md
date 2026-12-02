@@ -40,6 +40,6 @@ Core logic (runner engine, memory graph, level generator, scoring) lives in a fr
 - [x] 11. Add accessibility pass: focus states, reduced-motion, high-contrast mode
 - [x] 12. Write README with how to run (npm run dev), how to test (npm test), and how to turn the core into a plugin (import src/core, provide adapters)
 - [x] 13. Make reroute actually change the path (e.g., splice/replace path segment or pathIndex) and have collision/scoring use the rerouted position
-- [ ] 14. Fix endless-mode auto-advance to cancel/guard stale setTimeout when the user restarts or changes seed
+- [x] 14. Fix endless-mode auto-advance to cancel/guard stale setTimeout when the user restarts or changes seed
 - [ ] 15. Preserve cross-run memory in Engine.reset() (carry visitedSeeds/totals into the fresh MemoryGraph) and persist them on restart
 - [ ] 16. Add a UI/smoke test (canvas render, input, persistence) and type-check examples/plugin.ts in the build

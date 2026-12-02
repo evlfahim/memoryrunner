@@ -50,6 +50,12 @@ let time = 0;
 let persisted = false;
 let highScores: HighScoreEntry[] = [];
 let visitedSeeds: number[] = [];
+let endlessToken = 0;
+let endlessTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelEndlessTimer(): void {
+  if (endlessTimer !== null) { clearTimeout(endlessTimer); endlessTimer = null; }
+}
 
 function getPersistence() {
   try { return new IndexedDBPersistence(); } catch { return new MemoryPersistence(); }
@@ -96,6 +102,8 @@ async function persistRun(): Promise<void> {
 }
 
 function startRun(newSeed: number): void {
+  endlessToken++;
+  cancelEndlessTimer();
   seed = newSeed;
   level = generateLevel(seed);
   engine = new RunnerEngine(level);
@@ -119,6 +127,17 @@ function nextEndless(): void {
   startRun(newSeed);
 }
 
+function scheduleEndlessAdvance(runEngine: RunnerEngine, token: number): void {
+  cancelEndlessTimer();
+  endlessTimer = setTimeout(() => {
+    endlessTimer = null;
+    if (token !== endlessToken) return; // stale — user restarted/changed seed
+    if (engine !== runEngine) return; // run was replaced
+    if (mode !== 'endless') return;
+    nextEndless();
+  }, 1200);
+}
+
 function loop(now: number): void {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -127,7 +146,9 @@ function loop(now: number): void {
   if (!engine.state.alive && !persisted) void persistRun();
   if (engine.finished && mode === 'endless' && !persisted) {
     // persist then auto-advance after a short beat
-    void persistRun().then(() => setTimeout(nextEndless, 1200));
+    const runEngine = engine;
+    const token = endlessToken;
+    void persistRun().then(() => scheduleEndlessAdvance(runEngine, token));
   }
   drawScene(ctx, {
     level: engine.level,
