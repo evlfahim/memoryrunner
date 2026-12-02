@@ -59,6 +59,7 @@ export class RunnerEngine {
   }
 
   get jumping(): boolean { return this.jumpTimer > 0; }
+  get jumpTimeLeft(): number { return this.jumpTimer; }
 
   jump(): void {
     if (!this.state.alive || this.paused) return;

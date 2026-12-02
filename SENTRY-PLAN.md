@@ -33,7 +33,7 @@ Core logic (runner engine, memory graph, level generator, scoring) lives in a fr
 - [x] 4. Implement memory graph: cue collection, door reveal rules, reroute logic; unit test each rule
 - [x] 5. Implement runner engine: auto-run, collision, cue pickup, door trigger, score/combo; unit test with scripted inputs
 - [x] 6. Implement persistence adapter: IndexedDB save/load of memory graph and high scores; unit test with fake-indexeddb
-- [ ] 7. Build canvas UI: render path, runner, cues, doors, HUD, memory-log panel; wire keyboard/touch input
+- [x] 7. Build canvas UI: render path, runner, cues, doors, HUD, memory-log panel; wire keyboard/touch input
 - [ ] 8. Wire game loop: requestAnimationFrame, pause/restart, difficulty ramp, game-over and restart flow
 - [ ] 9. Add level select / endless mode and local high-score table
 - [ ] 10. Add seeded shareable runs: URL hash encodes seed, load from hash on start
