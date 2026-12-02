@@ -2,27 +2,56 @@
 import './ui/style.css';
 import { generateLevel } from './core/level';
 import { RunnerEngine } from './core/engine';
-import { drawScene, CELL } from './ui/renderer';
+import { drawScene } from './ui/renderer';
 import { renderMemoryLog } from './ui/memoryLog';
+import { renderLevelSelect } from './ui/levelSelect';
+import { renderHighScores } from './ui/highScores';
 import { IndexedDBPersistence, MemoryPersistence } from './core/persistence';
+import type { HighScoreEntry } from './core/persistence';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const logEl = document.getElementById('memory-log') as HTMLElement;
+const selectEl = document.getElementById('level-select') as HTMLElement;
+const scoresEl = document.getElementById('high-scores') as HTMLElement;
 const ctx = canvas.getContext('2d')!;
 
-const seed = (() => {
+const DEFAULT_SEEDS = [1, 7, 42, 1337];
+
+type Mode = 'level' | 'endless';
+
+function initialSeed(): number {
   const m = /[?&#]seed=(\d+)/.exec(location.search + location.hash);
   return m ? parseInt(m[1], 10) : Math.floor(Math.random() * 1e9);
-})();
+}
 
+let mode: Mode = 'level';
+let seed = initialSeed();
 let level = generateLevel(seed);
 let engine = new RunnerEngine(level);
 let last = performance.now();
 let time = 0;
 let persisted = false;
+let highScores: HighScoreEntry[] = [];
+let visitedSeeds: number[] = [];
 
 function getPersistence() {
   try { return new IndexedDBPersistence(); } catch { return new MemoryPersistence(); }
+}
+
+async function refreshScores(): Promise<void> {
+  try {
+    const p = getPersistence();
+    highScores = await p.loadHighScores(10);
+    const graph = await p.loadMemoryGraph();
+    if (graph) visitedSeeds = graph.visitedSeeds;
+  } catch { /* ignore */ }
+  renderHighScores(scoresEl, highScores, 10);
+  renderLevelSelect(selectEl, {
+    seeds: Array.from(new Set([...DEFAULT_SEEDS, ...visitedSeeds])).slice(0, 8),
+    currentSeed: seed,
+    mode,
+    onSelect: (s, m) => { mode = m; startRun(s); },
+  });
 }
 
 async function persistRun(): Promise<void> {
@@ -30,10 +59,12 @@ async function persistRun(): Promise<void> {
   persisted = true;
   try {
     const p = getPersistence();
+    const graph = await p.loadMemoryGraph();
+    const visited = Array.from(new Set([...(graph?.visitedSeeds ?? []), ...engine.memory.visitedSeeds]));
     await p.saveMemoryGraph({
-      visitedSeeds: [...engine.memory.visitedSeeds],
-      totalCuesCollected: engine.score.cuesCollected,
-      totalDoorsOpened: engine.score.doorsOpened,
+      visitedSeeds: visited,
+      totalCuesCollected: (graph?.totalCuesCollected ?? 0) + engine.score.cuesCollected,
+      totalDoorsOpened: (graph?.totalDoorsOpened ?? 0) + engine.score.doorsOpened,
     });
     await p.saveHighScore({
       seed,
@@ -43,13 +74,31 @@ async function persistRun(): Promise<void> {
       doorsOpened: engine.score.doorsOpened,
       date: new Date().toISOString(),
     });
+    await refreshScores();
   } catch { /* persistence unavailable — ignore */ }
 }
 
-function restart(): void {
+function startRun(newSeed: number): void {
+  seed = newSeed;
   level = generateLevel(seed);
   engine = new RunnerEngine(level);
   persisted = false;
+  const url = new URL(location.href);
+  url.searchParams.set('seed', String(seed));
+  history.replaceState(null, '', url);
+  renderLevelSelect(selectEl, {
+    seeds: Array.from(new Set([...DEFAULT_SEEDS, ...visitedSeeds])).slice(0, 8),
+    currentSeed: seed,
+    mode,
+    onSelect: (s, m) => { mode = m; startRun(s); },
+  });
+}
+
+function restart(): void { startRun(seed); }
+
+function nextEndless(): void {
+  const newSeed = Math.floor(Math.random() * 1e9);
+  startRun(newSeed);
 }
 
 function loop(now: number): void {
@@ -58,6 +107,10 @@ function loop(now: number): void {
   time += dt;
   engine.update(dt);
   if (!engine.state.alive && !persisted) void persistRun();
+  if (engine.finished && mode === 'endless' && !persisted) {
+    // persist then auto-advance after a short beat
+    void persistRun().then(() => setTimeout(nextEndless, 1200));
+  }
   drawScene(ctx, {
     level: engine.level,
     state: engine.state,
@@ -91,4 +144,5 @@ function onPointer(): void {
 window.addEventListener('keydown', onKey);
 canvas.addEventListener('pointerdown', onPointer);
 
+void refreshScores();
 requestAnimationFrame(loop);

@@ -5,3 +5,4 @@ export * from './level';
 export * from './memory';
 export * from './engine';
 export * from './persistence';
+export * from './highscores';
