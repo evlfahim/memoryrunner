@@ -27,7 +27,7 @@ Plain TypeScript + Canvas (no runtime deps), Vite for dev server, Vitest for uni
 Core logic (runner engine, memory graph, level generator, scoring) lives in a framework-free src/core module with no DOM imports; the browser UI is a thin shell that imports it. To wrap as a plugin, expose the core as an ES module (or npm package) and let the host app provide the canvas/input/persistence adapters; a minimal example plugin wrapper is included in examples/.
 
 ## Steps
-- [ ] 1. Scaffold project: npm init, install vite + vitest, add index.html, src/main.ts, src/core/, src/ui/, tests/
+- [x] 1. Scaffold project: npm init, install vite + vitest, add index.html, src/main.ts, src/core/, src/ui/, tests/
 - [ ] 2. Write core types and seeded RNG (mulberry32) in src/core/rng.ts with unit tests
 - [ ] 3. Implement level generator: grid path, obstacles, hidden doors, memory cues; unit test determinism by seed
 - [ ] 4. Implement memory graph: cue collection, door reveal rules, reroute logic; unit test each rule

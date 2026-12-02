@@ -1,0 +1,6 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d0f1a; color: #e8e6f0; font-family: system-ui, sans-serif; }
+#app { display: flex; gap: 1rem; padding: 1rem; align-items: flex-start; }
+#game { background: #14172a; border-radius: 12px; max-width: 100%; }
+#memory-log { width: 260px; background: #14172a; border-radius: 12px; padding: 1rem; }
