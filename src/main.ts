@@ -131,6 +131,7 @@ function loop(now: number): void {
   }
   drawScene(ctx, {
     level: engine.level,
+    path: engine.path,
     state: engine.state,
     score: engine.score,
     memory: engine.memory,

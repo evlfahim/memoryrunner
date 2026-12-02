@@ -29,6 +29,7 @@ const DEFAULTS: Required<EngineOptions> = {
 export class RunnerEngine {
   readonly level: Level;
   readonly memory: MemoryGraph;
+  private pathCells: Vec2[];
   readonly opts: Required<EngineOptions>;
 
   state: RunnerState;
@@ -48,6 +49,7 @@ export class RunnerEngine {
     this.level = level;
     this.opts = { ...DEFAULTS, ...opts };
     this.memory = new MemoryGraph(level);
+    this.pathCells = level.path.map(p => ({ ...p }));
     this.state = { pos: { ...level.path[0] }, pathIndex: 0, alive: true, distance: 0 };
     this.score = { distance: 0, cuesCollected: 0, doorsOpened: 0, combo: 0, multiplier: 1, total: 0 };
     this.memory.addVisitedSeed(level.seed);
@@ -62,6 +64,8 @@ export class RunnerEngine {
   get difficulty(): number {
     return Math.min(1, this.state.distance / 120);
   }
+
+  get path(): readonly Vec2[] { return this.pathCells; }
 
   get finished(): boolean { return this.finishedFlag; }
   get dead(): boolean { return !this.state.alive && !this.finishedFlag; }
@@ -100,6 +104,16 @@ export class RunnerEngine {
   }
 
   private onEnterCell(cell: Vec2): void {
+    // door trigger + reroute (path actually changes)
+    const reroute = this.memory.reroute(cell);
+    if (reroute) {
+      // splice the door cell out of the path and insert the reroute target
+      this.pathCells.splice(this.state.pathIndex, 1, { ...reroute.cell });
+      this.state.pos = { ...reroute.cell };
+      this.events.push({ type: 'reroute', doorId: reroute.doorId, to: { ...reroute.cell } });
+      cell = this.state.pos;
+    }
+
     // cue pickup
     const cue = this.memory.collectCueAt(cell);
     if (cue) {
@@ -120,14 +134,7 @@ export class RunnerEngine {
       this.events.push({ type: 'door', doorId: door.id });
     }
 
-    // door trigger + reroute
-    const reroute = this.memory.reroute(cell);
-    if (reroute) {
-      this.state.pos = { ...reroute.cell };
-      this.events.push({ type: 'reroute', doorId: reroute.doorId, to: { ...reroute.cell } });
-    }
-
-    // obstacle collision
+    // obstacle collision (uses rerouted position)
     if (!this.jumping) {
       const obs = this.level.obstacles.find(o => o.pos.x === cell.x && o.pos.y === cell.y);
       if (obs) {
@@ -146,14 +153,14 @@ export class RunnerEngine {
     while (this.moveAcc >= 1 && this.state.alive) {
       this.moveAcc -= 1;
       const next = this.state.pathIndex + 1;
-      if (next >= this.level.path.length) {
+      if (next >= this.pathCells.length) {
         this.finishedFlag = true;
         this.state.alive = false;
         this.events.push({ type: 'finish' });
         break;
       }
       this.state.pathIndex = next;
-      this.state.pos = { ...this.level.path[next] };
+      this.state.pos = { ...this.pathCells[next] };
       this.state.distance = next;
       this.score.distance = next;
       this.onEnterCell(this.state.pos);

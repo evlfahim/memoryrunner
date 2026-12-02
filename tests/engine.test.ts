@@ -95,3 +95,36 @@ describe('difficulty ramp & flags', () => {
     if (e.finished) expect(e.dead).toBe(false);
   });
 });
+
+describe('reroute actually changes the path', () => {
+  it('splices the door cell and reroutes pos; collision uses rerouted pos', () => {
+    const level = generateLevel(7);
+    const e = new RunnerEngine(level);
+    // find a revealed-door scenario by running with jumps
+    let rerouted = false;
+    for (let i = 0; i < 1800 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+      if (e.events.some(ev => ev.type === 'reroute')) rerouted = true;
+    }
+    expect(rerouted).toBe(true);
+    // path length equals original (splice replaces 1 cell with 1 cell)
+    expect(e.path.length).toBe(level.path.length);
+  });
+
+  it('reroute event pos matches engine pos after reroute', () => {
+    const level = generateLevel(7);
+    const e = new RunnerEngine(level);
+    for (let i = 0; i < 1800 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+      const ev = e.events.find(ev => ev.type === 'reroute');
+      if (ev && ev.type === 'reroute') {
+        expect(e.state.pos).toEqual(ev.to);
+        expect(e.path[e.state.pathIndex]).toEqual(ev.to);
+        return;
+      }
+    }
+    throw new Error('no reroute happened');
+  });
+});

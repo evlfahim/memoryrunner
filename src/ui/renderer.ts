@@ -14,6 +14,7 @@ export const CUE_COLORS: Record<string, string> = {
 
 export interface RenderInfo {
   level: Level;
+  path?: readonly { x: number; y: number }[];
   state: RunnerState;
   score: ScoreState;
   memory: MemoryGraph;
@@ -41,7 +42,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, info: RenderInfo, canva
   ctx.fillRect(0, 0, canvasW, canvasH);
 
   // path cells
-  for (const cell of level.path) {
+  for (const cell of info.path ?? level.path) {
     const sx = cell.x * CELL - camX, sy = cell.y * CELL - camY;
     if (sx < -CELL || sx > canvasW || sy < -CELL || sy > canvasH) continue;
     ctx.fillStyle = pathFill;
