@@ -1,3 +1,4 @@
 // Framework-free core: no DOM imports allowed in this module tree.
 export * from './rng';
 export * from './types';
+export * from './level';
