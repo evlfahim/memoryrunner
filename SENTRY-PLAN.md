@@ -28,7 +28,7 @@ Core logic (runner engine, memory graph, level generator, scoring) lives in a fr
 
 ## Steps
 - [x] 1. Scaffold project: npm init, install vite + vitest, add index.html, src/main.ts, src/core/, src/ui/, tests/
-- [ ] 2. Write core types and seeded RNG (mulberry32) in src/core/rng.ts with unit tests
+- [x] 2. Write core types and seeded RNG (mulberry32) in src/core/rng.ts with unit tests
 - [ ] 3. Implement level generator: grid path, obstacles, hidden doors, memory cues; unit test determinism by seed
 - [ ] 4. Implement memory graph: cue collection, door reveal rules, reroute logic; unit test each rule
 - [ ] 5. Implement runner engine: auto-run, collision, cue pickup, door trigger, score/combo; unit test with scripted inputs

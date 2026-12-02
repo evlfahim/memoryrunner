@@ -1,0 +1,1 @@
+- 2026-12-02 04:58 Step 1 done: Scaffolded MemoryRunner: package.json (type:module, vite+vitest dev deps, dev/build/test scripts), index.html with canvas + memory-log aside, src/main.ts entry, src/core/index.ts (framework-free core placeholder), src/ui/style.css, tests/smoke.test.ts. Verified: npm test passes (1 test) and npm run build succeeds (vite 5.4.21).
