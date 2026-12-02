@@ -4,6 +4,7 @@ import { generateLevel } from './core/level';
 import { RunnerEngine } from './core/engine';
 import { drawScene, CELL } from './ui/renderer';
 import { renderMemoryLog } from './ui/memoryLog';
+import { IndexedDBPersistence, MemoryPersistence } from './core/persistence';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const logEl = document.getElementById('memory-log') as HTMLElement;
@@ -18,10 +19,37 @@ let level = generateLevel(seed);
 let engine = new RunnerEngine(level);
 let last = performance.now();
 let time = 0;
+let persisted = false;
+
+function getPersistence() {
+  try { return new IndexedDBPersistence(); } catch { return new MemoryPersistence(); }
+}
+
+async function persistRun(): Promise<void> {
+  if (persisted) return;
+  persisted = true;
+  try {
+    const p = getPersistence();
+    await p.saveMemoryGraph({
+      visitedSeeds: [...engine.memory.visitedSeeds],
+      totalCuesCollected: engine.score.cuesCollected,
+      totalDoorsOpened: engine.score.doorsOpened,
+    });
+    await p.saveHighScore({
+      seed,
+      score: engine.score.total,
+      distance: engine.score.distance,
+      cuesCollected: engine.score.cuesCollected,
+      doorsOpened: engine.score.doorsOpened,
+      date: new Date().toISOString(),
+    });
+  } catch { /* persistence unavailable — ignore */ }
+}
 
 function restart(): void {
   level = generateLevel(seed);
   engine = new RunnerEngine(level);
+  persisted = false;
 }
 
 function loop(now: number): void {
@@ -29,6 +57,7 @@ function loop(now: number): void {
   last = now;
   time += dt;
   engine.update(dt);
+  if (!engine.state.alive && !persisted) void persistRun();
   drawScene(ctx, {
     level: engine.level,
     state: engine.state,
@@ -38,8 +67,8 @@ function loop(now: number): void {
     jumpTimer: engine.jumpTimeLeft,
     jumpDuration: engine.opts.jumpDuration,
     paused: engine.paused,
-    finished: engine.events.some(e => e.type === 'finish') && !engine.state.alive,
-    dead: !engine.state.alive && !engine.events.some(e => e.type === 'finish'),
+    finished: engine.finished,
+    dead: engine.dead,
     time,
   }, canvas.width, canvas.height);
   renderMemoryLog(logEl, engine.memory, engine.score, seed);

@@ -79,3 +79,19 @@ describe('RunnerEngine', () => {
     expect(e.events.some(ev => ev.type === 'finish')).toBe(true);
   });
 });
+
+describe('difficulty ramp & flags', () => {
+  it('exposes difficulty and finished/dead flags', () => {
+    const level = generateLevel(1, { width: 20 });
+    const e = new RunnerEngine(level, { baseSpeed: 10 });
+    expect(e.difficulty).toBe(0);
+    expect(e.finished).toBe(false);
+    expect(e.dead).toBe(false);
+    for (let i = 0; i < 600 && e.state.alive; i++) {
+      if (e.jumpTimer <= 0) e.jump();
+      e.update(1 / 60);
+    }
+    expect(e.finished || e.dead).toBe(true);
+    if (e.finished) expect(e.dead).toBe(false);
+  });
+});

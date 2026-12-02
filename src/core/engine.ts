@@ -41,7 +41,7 @@ export class RunnerEngine {
   private lastCueTime = -Infinity;
   private cueScore = 0;
   private doorScore = 0;
-  private finished = false;
+  private finishedFlag = false;
   paused = false;
 
   constructor(level: Level, opts: EngineOptions = {}) {
@@ -57,6 +57,14 @@ export class RunnerEngine {
     const ramp = 1 + this.state.distance * 0.004;
     return Math.min(this.opts.maxSpeed, this.opts.baseSpeed * ramp);
   }
+
+  /** 0..1 difficulty ramp based on distance (speed + density). */
+  get difficulty(): number {
+    return Math.min(1, this.state.distance / 120);
+  }
+
+  get finished(): boolean { return this.finishedFlag; }
+  get dead(): boolean { return !this.state.alive && !this.finishedFlag; }
 
   get jumping(): boolean { return this.jumpTimer > 0; }
   get jumpTimeLeft(): number { return this.jumpTimer; }
@@ -83,7 +91,7 @@ export class RunnerEngine {
     this.lastCueTime = -Infinity;
     this.cueScore = 0;
     this.doorScore = 0;
-    this.finished = false;
+    this.finishedFlag = false;
     this.paused = false;
   }
 
@@ -130,7 +138,7 @@ export class RunnerEngine {
   }
 
   update(dt: number): void {
-    if (this.paused || !this.state.alive || this.finished) return;
+    if (this.paused || !this.state.alive || this.finishedFlag) return;
     this.elapsed += dt;
     if (this.jumpTimer > 0) this.jumpTimer = Math.max(0, this.jumpTimer - dt);
 
@@ -139,7 +147,7 @@ export class RunnerEngine {
       this.moveAcc -= 1;
       const next = this.state.pathIndex + 1;
       if (next >= this.level.path.length) {
-        this.finished = true;
+        this.finishedFlag = true;
         this.state.alive = false;
         this.events.push({ type: 'finish' });
         break;
